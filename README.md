@@ -1,81 +1,61 @@
-# عصب سوفت | ASAB SOFT — Interactive Company Showcase
+# ASAB SOFT AI & Automation — Multi-Page Corporate Website
 
-**Website prototype · Saudi Arabia · Single-file HTML/CSS/Vanilla JS · Arabic & English**
+Static, bilingual (Arabic RTL / English LTR), multi-page corporate website for **ASAB SOFT AI** at **https://asabsoft.ai**.
 
-نسخة تطويرية جديدة من النموذج التعريفي لعصب سوفت (ASAB SOFT)، مع تصميم Hero تفاعلي أصلي يمثل ربط مجالات الخدمات بمنصة ذكاء مركزية، وكتالوج يشمل **48 منتجاً وخدمة في 8 مجالات**، و**6 باقات تجارية استرشادية** مأخوذة من كتالوج المنتجات بتاريخ 2026-11-01.
+## Pages
 
-> **الحالة:** نموذج تسويقي وتجريبي، وليس إعلاناً عن ترخيص تجاري أو إطلاق رسمي أو تكاملات خلفية جاهزة. الاسم والهوية والتسعير بانتظار اعتماد المؤسس.
-
-## Live source / المستودع
-
-Repository: `Eng-Hasan-Hajjar/asab-tech-ai-automation-website`
-
-Website file: `index.html`
-
-## التشغيل
-
-1. ضع `index.html` داخل مجلد المشروع.
-2. افتحه مباشرة في متصفح حديث. **لا تحتاج إلى Laravel أو Node.js أو خادم أو قاعدة بيانات**.
-3. يمكنك نشره على GitHub Pages من `Settings → Pages → Deploy from a branch → main → /(root)`.
-
-*ملاحظة الخطوط:* يتم تحميل خط Alexandria للعناوين وIBM Plex Sans Arabic للنصوص العربية وInter للإنجليزية من Google Fonts عند توافر الإنترنت. عند انقطاع الاتصال تُستخدم خطوط النظام الاحتياطية. لا توجد ملفات خطوط ضمن المشروع.
-
-## ما الجديد؟
-
-- Hero داكن ومتحرك مع مدارات وعُقد لـ8 مجالات. الضغط على أي عقدة ينقل الزائر إلى منتجات المجال.
-- تصميم متجاوب للكمبيوتر واللوحي والجوال، مع مراعاة تخفيض الحركة `prefers-reduced-motion`.
-- كتالوج **48 منتجاً** كامل التفاصيل، ويمكن البحث بالعربية والإنجليزية وبمعرّف المنتج والتصنيف والتسعير.
-- فلاتر تصنيفات وترتيب سعري / أبجدي، وعرض 9 منتجات أولاً ثم إظهار الباقي.
-- بطاقات تفاصيل تحتوي السعر المقترح ومدة التنفيذ والجاهزية والدعم، مع اختيار المنتج لطلب استشارة.
-- **6 باقات**: الانطلاقة الرقمية، المطعم السريع، عميلك أولاً، أعمال مؤتمتة، المساعد الذكي، العقار الذكي.
-- ترجمة فعلية للمحتوى والتصنيفات وأسماء المنتجات والوصف والباقات، مع التبديل بين **العربية RTL والإنجليزية LTR**.
-- نموذج محلي يصدر ملخصاً في الحافظة أو TXT؛ **لا يرسل طلبات لخادم** ولا يخزن بيانات العملاء على الإنترنت.
-- أقسام القطاعات والمنهجية والأسئلة الشائعة والتواصل.
-
-## تحديث المنتجات والأسعار
-
-داخل `index.html` ستجد متغير `CATALOG` في JavaScript. تحتوي مصفوفة `products` على المنتجات، ومنها:
-
-| حقل | معناه |
+| File | Page |
 |---|---|
-| `id` | معرّف المنتج AS-001 ... AS-048 |
-| `category` / `cat_en` | التصنيف بالعربية والإنجليزية |
-| `title` / `name_en` | الاسم باللغتين |
-| `value` / `desc_en` | وصف الخدمة باللغتين |
-| `price_min_sar` / `price_max_sar` | حدود السعر المقترح بالريال السعودي |
-| `delivery_estimate` | المدة المبدئية |
-| `readiness` | هل الخدمة قابلة للبيع حالياً أم تتطلب تخصيصاً أو مراجعة؟ |
-| `support_monthly_estimate_sar` | قيمة دعم شهري استرشادية عندما تكون محددة |
-| `caveat` | شرط أو قيد مهم ينبغي ذكره للعميل |
+| `index.html` | Home (الرئيسية) |
+| `about.html` | About the company (من نحن) |
+| `ai-agents.html` | AI agents & intelligent assistants (الوكلاء الأذكياء والمساعدات) |
+| `automation.html` | Business process automation (أتمتة الأعمال) |
+| `software.html` | Software & digital products (البرمجيات والمنتجات الرقمية) |
+| `industries.html` | Industry solutions (حلول القطاعات) |
+| `catalog.html` | Product catalog (48 items) & 6 indicative packages (الكتالوج والباقات) |
+| `contact.html` | Contact & consultation requests (تواصل وطلب استشارة) |
 
-الباقات ضمن `CATALOG.packages`. في المنتجات التي يتحدد سعرها حسب العقد، القيمة `0` لحدي السعر تُعرض للزائر كـ«حسب الاتفاق / On request».
+Also included: `sitemap.xml`, `robots.txt`, `assets/img/og-cover.png`, SVG logo and favicon.
 
-للتعديل على النصوص العامة في الموقع، استخدم قاموس `I18N` الذي يحتوي `ar` و`en`. ولتغيير الألوان، استخدم متغيرات CSS ضمن `:root`.
+## Architecture
 
-## إرشادات التخصيص قبل الإطلاق
+No Laravel, React, build runtime dependency, or backend service is required on the server. It is pure HTML, CSS, and vanilla JavaScript.
 
-- اعتماد الاسم القانوني والاسم التجاري والشعار والألوان مع الأستاذ عبد المجيد.
-- التأكد من حقيقة نطاق كل منتج وقابليته للتسليم والمدة والأتعاب قبل طرحه تجارياً.
-- مراجعة الضرائب والتسعير وتكاليف الرسائل ومنصات النماذج والاستضافة.
-- إضافة معلومات التواصل الرسمية والرخصة والصفحات القانونية عند توفرها.
-- استخدام Backend آمن لاستقبال طلبات الزوار أو ربط WhatsApp Business API وCRM ومساعد AI فعلي. **لا تضع أي سر أو API Key ضمن JavaScript الظاهر للزوار.**
-- دراسة متطلبات نظام حماية البيانات الشخصية السعودي (PDPL) واتفاقيات معالجة البيانات ونقلها قبل معالجة بيانات فعلية للعملاء.
+- **Shared CSS:** `assets/css/site.css` — design tokens matching the live cyan/purple identity (`#05070D`, `#22D3EE`, `#8B5CF6`), dark/light themes, RTL/LTR layout, responsive breakpoints down to 320px, and `prefers-reduced-motion` support.
+- **Shared data:** `assets/js/data.js` (`window.ASAB_DATA`) holds the single source of truth for the 48 catalog items, 6 packages, categories, agent roles, sectors, icons, FAQs, and workflow scenarios. The catalog is **never duplicated** into HTML pages.
+- **Shared renderers:** `assets/js/renderers.js` — pure HTML builders used both by the pre-render step and the browser for language switches and catalog filters.
+- **Shared controller:** `assets/js/site.js` — language/RTL switching (`localStorage["asab-lang"]`, plus `?lang=en` URL support), theme persistence (`localStorage["asab-theme"]`), mobile menu accessibility, catalog search/filters/sort/load-more/detail modal, workflow tabs, local assistant simulation, and local consultation summary generation.
+- **Pre-rendered static HTML:** Pages are generated with Arabic content already rendered in HTML for SEO and no-JS navigation. Header, footer, and page shells are generated from one template in `scripts/build.py`.
 
-## حدود هذه النسخة
+To regenerate pages after changing shared templates or `renderers.js`:
 
-الصفحة **Static Frontend**. لا تتصل بـ OpenAI أو WhatsApp أو CRM فعلي، ولا تنفذ حجزاً أو دفعة أو عملية تكامل. التفاعل الموجود هو فرز البيانات وعرضها وتحضير ملخص طلب محلي. الأسعار والأزمنة مقترحات أولية للتفاوض، **ليست عروض أسعار ملزمة** ولا تشمل الأطراف الثالثة أو الضرائب.
+```bash
+python scripts/build.py
+```
 
-## الاختبارات المنفذة
+The script runs `scripts/prerender.js` via Node once at build time and writes the 8 HTML files, `sitemap.xml`, and `robots.txt`. No Node packages are needed for the build.
 
-- فحص JavaScript باستخدام `node --check`.
-- فحص متصفح محلي عبر تشغيل محتوى الصفحة واختبار عرض 9 منتجات، وإظهار 48، والبحث والتبديل للإنجليزية، ونافذة التفاصيل، ونقل اختيار المنتج إلى نموذج الاستشارة.
-- فحص تجاوب أحجام **320px, 390px, 768px, 1440px** بلا تمرير أفقي في الصفحة.
-- تم تعطيل تنزيل Google Fonts أثناء لقطات الاختبار الآلي لضمان اختبار الصفحة بدون اعتماد على الشبكة. يلزم فحص يدوي إضافي على أجهزة فعلية قبل النشر التجاري.
+## Honest readiness statuses
 
-## Credits / الفكرة
+Four explicit statuses are used across pages and catalog filters:
 
-**ASAB SOFT** — نموذج تصوري لشركة سعودية في الذكاء الاصطناعي والأتمتة.  
-المؤسس التجاري المقترح: الأستاذ عبد المجيد (المملكة العربية السعودية).  
-القيادة الفنية المقترحة: م. حسن حجار — AQL RAQAMI.
+- **Verified working product (`verified`):** the ASAB SOFT Real Estate & Contracting platform at `https://realestate.asabsoft.ai` (separate Laravel system; never modified by this static site).
+- **Available for demonstration (`demo`):** prior assets/scenarios that can be demonstrated (`AS-007`, `AS-043`), with explicit notes that customization or rights/production review is still required.
+- **Solution requiring customization (`custom`):** 32 catalog items (`خدمة قابلة للبيع الآن` scoped delivery, `تخصيص متوسط`, `مشروع مخصص`).
+- **Planned or unfinished service (`planned`):** 14 catalog items (`تطوير قطاعي`, `تطوير متخصص`, `تطوير متقدم`, `تكامل يحتاج تحققاً` including WhatsApp integration, and training asset `AS-044`).
 
-**Connected intelligence. Practical results.**
+Additional rules enforced in content:
+
+- Never claims all 48 catalog items are finished products.
+- Prices (SAR) and durations are labeled indicative and non-binding; durations are never guaranteed timelines.
+- WhatsApp integration is explicitly marked as not verified/fully operational until official channel and provider checks pass; chat demos are labeled local browser simulations.
+- No invented client counts, certifications, commercial licenses, testimonials, phone numbers, emails, or WhatsApp numbers. Direct phone/email/WhatsApp contacts are omitted because `SITE_CONFIG` on the live site had them unapproved/empty. Only verified URLs are published.
+
+## SEO & performance
+
+- Per-page Arabic/English titles, descriptions, canonical URLs, `hreflang` (`ar`, `en`, `x-default`), Open Graph and Twitter tags, `robots` meta, and JSON-LD (`Organization`, `WebSite`, `WebPage`, `BreadcrumbList` — no fake ratings, addresses, or contact points).
+- Shared CSS/JS cached with version query strings; zero external Three.js/GSAP scripts (interactive hero core is a lightweight dependency-free Canvas animation paused offscreen and disabled under reduced motion).
+
+## Deployment
+
+Static deployment to `/home/asabsoft/htdocs/asabsoft.ai` on the VPS (CloudPanel site user `asabsoft`), restricted to public web files only: `*.html`, `assets/`, `sitemap.xml`, `robots.txt` (plus preserving `.well-known`). Always create a timestamped backup of the existing document root before syncing, and verify ownership `asabsoft:asabsoft` after copying.
