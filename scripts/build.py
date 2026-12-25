@@ -2,6 +2,7 @@ import datetime
 import html
 import json
 import os
+import re
 import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -9,14 +10,23 @@ BASE = "https://asabsoft.ai"
 RE = "https://realestate.asabsoft.ai"
 
 NAV = [
-    ("home", "index.html", "الرئيسية", "Home"),
-    ("about", "about.html", "من نحن", "About"),
-    ("agents", "ai-agents.html", "الوكلاء الأذكياء", "AI Agents"),
-    ("automation", "automation.html", "الأتمتة", "Automation"),
-    ("software", "software.html", "البرمجيات", "Software"),
-    ("industries", "industries.html", "القطاعات", "Industries"),
-    ("catalog", "catalog.html", "الكتالوج والباقات", "Catalog"),
+    ("home", "/", "الرئيسية", "Home"),
+    ("about", "/about", "من نحن", "About"),
+    ("agents", "/ai-agents", "الوكلاء الأذكياء", "AI Agents"),
+    ("automation", "/automation", "الأتمتة", "Automation"),
+    ("software", "/software", "البرمجيات", "Software"),
+    ("industries", "/industries", "القطاعات", "Industries"),
+    ("catalog", "/catalog", "الكتالوج والباقات", "Catalog"),
 ]
+
+
+def page_url(key):
+    if key == "home":
+        return "/"
+    for p in PAGES:
+        if p["key"] == key:
+            return "/" + p["file"][:-5]
+    raise KeyError(key)
 
 JOBS = []
 
@@ -58,17 +68,12 @@ def head_html(key, canonical, title_ar, title_en, desc_ar, desc_en):
          "url": BASE + "/", "description": desc_ar},
         {"@type": "WebSite", "@id": BASE + "/#website", "url": BASE + "/", "name": "ASAB SOFT AI",
          "inLanguage": ["ar", "en"], "publisher": {"@id": BASE + "/#organization"}},
-        {"@type": "WebPage", "@id": canonical + "#webpage", "url": canonical, "name": title_ar, "description": desc_ar,
+        {"@type": "WebPage", "@id": canonical + "#webpage", "url": canonical, "name": title_ar, "alternateName": title_en, "description": desc_ar,
          "inLanguage": "ar", "isPartOf": {"@id": BASE + "/#website"}, "about": {"@id": BASE + "/#organization"}},
     ] + extra_schema
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
-    early = ("(function(){try{var q=new URLSearchParams(location.search).get('lang');"
-             "var l=(q==='en'||q==='ar')?q:localStorage.getItem('asab-lang');"
-             "if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';}"
-             "var t=localStorage.getItem('asab-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();")
-    alt = "" if key == "home" else ""
-    en_url = (BASE + "/" if key == "home" else canonical) + ("?lang=en" if key == "home" else "?lang=en")
-    ar_url = BASE + "/" if key == "home" else canonical
+    en_url = canonical + "?lang=en"
+    ar_url = canonical
     return f'''<!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
@@ -93,16 +98,16 @@ def head_html(key, canonical, title_ar, title_en, desc_ar, desc_en):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{esc(title_ar)}">
 <meta name="twitter:description" content="{esc(desc_ar)}">
-<link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=20261225">
-<script>{early}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=20261225-2">
+<script src="/assets/js/boot.js?v=20261225-2"></script>
 <script type="application/ld+json">{ld}</script>
-<script defer src="assets/js/data.js?v=20261225"></script>
-<script defer src="assets/js/renderers.js?v=20261225"></script>
-<script defer src="assets/js/site.js?v=20261225"></script>
+<script defer src="/assets/js/data.js?v=20261225-2"></script>
+<script defer src="/assets/js/renderers.js?v=20261225-2"></script>
+<script defer src="/assets/js/site.js?v=20261225-2"></script>
 </head>'''
 
 
@@ -112,7 +117,7 @@ def header_html(key):
         cur = ' aria-current="page"' if k == key else ""
         links.append(f'<li><a href="{href}"{cur}>{T(ar, en)}</a></li>')
     mlinks = []
-    for k, href, ar, en in NAV + [("contact", "contact.html", "تواصل معنا", "Contact")]:
+    for k, href, ar, en in NAV + [("contact", "/contact", "تواصل معنا", "Contact")]:
         cur = ' aria-current="page"' if k == key else ""
         mlinks.append(f'<a href="{href}"{cur}>{T(ar, en)}</a>')
     contact_cur = ' aria-current="page"' if key == "contact" else ""
@@ -120,7 +125,7 @@ def header_html(key):
 <a class="skip-link" href="#mainContent">{T("تخطَّ إلى المحتوى الرئيسي", "Skip to main content")}</a>
 <header class="site-header">
   <div class="container nav-inner">
-    <a href="index.html" class="brand" aria-label="ASAB SOFT AI — Home">
+    <a href="/" class="brand" aria-label="ASAB SOFT AI — Home">
       <img src="assets/img/logo.svg" alt="" width="40" height="40">
       <span><strong>ASAB SOFT</strong><small data-ar="الذكاء الاصطناعي والأتمتة · عصب سوفت" data-en="AI & Automation">الذكاء الاصطناعي والأتمتة · عصب سوفت</small></span>
     </a>
@@ -130,7 +135,7 @@ def header_html(key):
     <div class="nav-actions">
       <button type="button" class="lang-btn js-lang-toggle" aria-label="Switch language to English"><span data-lang-label>EN</span></button>
       <button type="button" class="icon-btn js-theme-toggle" aria-label="تفعيل الوضع الفاتح" aria-pressed="false"><span data-theme-icon aria-hidden="true">☀</span></button>
-      <a href="contact.html" class="btn btn-primary btn-sm header-cta"{contact_cur}>{T("اطلب استشارة", "Consult us")}</a>
+      <a href="/contact" class="btn btn-primary btn-sm header-cta"{contact_cur}>{T("اطلب استشارة", "Consult us")}</a>
       <button type="button" class="icon-btn burger" id="menuBtn" aria-label="فتح قائمة التنقل" data-ar-label="فتح قائمة التنقل" data-en-label="Open navigation menu" aria-expanded="false" aria-controls="mobileMenu">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
@@ -139,23 +144,23 @@ def header_html(key):
 </header>
 <div class="mobile-panel" id="mobileMenu">
   {''.join(mlinks)}
-  <a href="contact.html" class="btn btn-primary">{T("اطلب استشارة", "Request a consultation")}</a>
+  <a href="/contact" class="btn btn-primary">{T("اطلب استشارة", "Request a consultation")}</a>
 </div>'''
 
 
 def footer_html():
     sol = [
-        ("ai-agents.html", "الوكلاء الأذكياء والمساعدات", "AI Agents & Assistants"),
-        ("automation.html", "أتمتة الأعمال", "Business Automation"),
-        ("software.html", "البرمجيات والمنتجات الرقمية", "Software & Digital Products"),
-        ("industries.html", "حلول القطاعات", "Industry Solutions"),
-        ("catalog.html", "الكتالوج والباقات الاسترشادية", "Catalog & Indicative Packages"),
+        ("/ai-agents", "الوكلاء الأذكياء والمساعدات", "AI Agents & Assistants"),
+        ("/automation", "أتمتة الأعمال", "Business Automation"),
+        ("/software", "البرمجيات والمنتجات الرقمية", "Software & Digital Products"),
+        ("/industries", "حلول القطاعات", "Industry Solutions"),
+        ("/catalog", "الكتالوج والباقات الاسترشادية", "Catalog & Indicative Packages"),
     ]
     comp = [
-        ("about.html", "من نحن", "About ASAB SOFT"),
-        ("contact.html", "تواصل وطلب استشارة", "Contact & Consultation"),
-        ("catalog.html#packages", "الباقات الاسترشادية", "Indicative Packages"),
-        ("contact.html#privacy", "الخصوصية ونموذج التواصل", "Form Privacy & Local Data"),
+        ("/about", "من نحن", "About ASAB SOFT"),
+        ("/contact", "تواصل وطلب استشارة", "Contact & Consultation"),
+        ("/catalog#packages", "الباقات الاسترشادية", "Indicative Packages"),
+        ("/contact#privacy", "الخصوصية ونموذج التواصل", "Form Privacy & Local Data"),
     ]
     s_links = "".join(f"<li><a href=\"{h}\">{T(a, e)}</a></li>" for h, a, e in sol)
     c_links = "".join(f"<li><a href=\"{h}\">{T(a, e)}</a></li>" for h, a, e in comp)
@@ -163,7 +168,7 @@ def footer_html():
   <div class="container">
     <div class="footer-grid">
       <div>
-        <a href="index.html" class="brand"><img src="assets/img/logo.svg" alt="" width="40" height="40" loading="lazy"><span><strong>ASAB SOFT</strong><small>AI & Automation · عصب سوفت</small></span></a>
+        <a href="/" class="brand"><img src="assets/img/logo.svg" alt="" width="40" height="40" loading="lazy"><span><strong>ASAB SOFT</strong><small>AI & Automation · عصب سوفت</small></span></a>
         <p>{T("شريكك التقني للانتقال من العمليات التقليدية إلى العمليات الذكية والمؤتمتة — حلول ذكاء اصطناعي وأتمتة وبرمجيات مخصصة للشركات مع شفافية كاملة حول الجاهزية الفعلية لكل حل.", "Your technical partner moving from manual processes to intelligent, automated operations — AI, automation, and custom software with full transparency about real-world readiness.")}</p>
       </div>
       <div><h4>{T("الحلول والخدمات", "Solutions & Services")}</h4><ul>{s_links}</ul></div>
@@ -173,7 +178,7 @@ def footer_html():
         <ul>
           <li><a href="https://realestate.asabsoft.ai" target="_blank" rel="noopener">realestate.asabsoft.ai — {T("منصة العقارات العاملة", "Live real estate platform")}</a></li>
           <li><a href="https://asabsoft.ai">asabsoft.ai — {T("موقع الشركة", "Corporate website")}</a></li>
-          <li><a href="sitemap.xml">sitemap.xml</a></li>
+          <li><a href="/sitemap.xml">sitemap.xml</a></li>
         </ul>
       </div>
     </div>
@@ -189,7 +194,7 @@ def footer_html():
 
 def breadcrumbs(current_ar, current_en):
     return f'''<div class="breadcrumbs"><div class="container"><ol>
-<li><a href="index.html">{T("الرئيسية", "Home")}</a></li>
+<li><a href="/">{T("الرئيسية", "Home")}</a></li>
 <li aria-current="page">{T(current_ar, current_en)}</li>
 </ol></div></div>'''
 
@@ -203,7 +208,7 @@ def page_hero(key, current_ar, current_en, badge_st, eyebrow_ar, eyebrow_en, h1_
     <div class="tag-list" style="margin:0 0 14px">{T(eyebrow_ar, eyebrow_en, 'span', 'class="eyebrow"')}</div>
     <h1>{T(h1_ar, h1_en)}</h1>
     <p class="lead">{T(lead_ar, lead_en)}</p>
-    <div class="hero-actions">{ctas or f'<a class="btn btn-primary" href="contact.html">{T("اطلب استشارة مجانية أولية", "Request an initial consultation")}</a><a class="btn btn-outline" href="catalog.html">{T("استعرض الكتالوج", "Browse catalog")}</a>'}</div>
+    <div class="hero-actions">{ctas or f'<a class="btn btn-primary" href="/contact">{T("اطلب استشارة مجانية أولية", "Request an initial consultation")}</a><a class="btn btn-outline" href="/catalog">{T("استعرض الكتالوج", "Browse catalog")}</a>'}</div>
   </div>
 </section>'''
 
@@ -225,7 +230,7 @@ def section(eyebrow_ar, eyebrow_en, h_ar, h_en, p_ar, p_en, inner, alt=False, si
 def cta_band():
     return f'''<section class="section" style="padding-top:20px"><div class="container"><div class="cta-band">
   <div><h2>{T("لنحدد نطاقًا واقعيًا قبل أي التزام", "Let's define a realistic scope before any commitment")}</h2><p>{T("نراجع احتياجك، ونفرّق بوضوح بين ما هو عامل الآن وما يحتاج تخصيصًا أو تحققًا، ثم نقدّم عرضًا واضح النطاق والتكلفة.", "We review your needs, separate what is already working from what needs customization or verification, and provide a clear-scope proposal.")}</p></div>
-  <div class="hero-actions"><a class="btn btn-primary" href="contact.html">{T("ابدأ طلب استشارة", "Start a consultation request")}</a><a class="btn btn-outline" href="catalog.html">{T("تصفح الكتالوج والباقات", "Browse catalog & packages")}</a></div>
+  <div class="hero-actions"><a class="btn btn-primary" href="/contact">{T("ابدأ طلب استشارة", "Start a consultation request")}</a><a class="btn btn-outline" href="/catalog">{T("تصفح الكتالوج والباقات", "Browse catalog & packages")}</a></div>
 </div></div></section>'''
 
 
@@ -240,13 +245,13 @@ home_body = f'''
 <section class="hero">
   <div class="hero-grid-bg" aria-hidden="true"></div>
   <div class="container hero-layout">
-    <div>
+    <div class="hero-copy">
       {T("ASAB SOFT · الذكاء الاصطناعي والأتمتة", "ASAB SOFT · AI & Automation", "span", 'class="eyebrow"')}
       <h1><span data-ar="حلول ذكاء وأتمتة" data-en="Practical AI & automation">حلول ذكاء وأتمتة</span> <span class="grad-text" data-ar="تبني أعمالك بوضوح" data-en="built around your business">تبني أعمالك بوضوح</span></h1>
       <p class="lead">{T("نطوّر منصات برمجية ووكلاء ذكاء اصطناعي وحلول أتمتة مخصصة للشركات. نعرض عليك ما يعمل فعليًا اليوم بشفافية، ونميّزه بوضوح عن الحلول التي تتطلب تخصيصًا أو ما زالت قيد التطوير.", "We build software platforms, AI agents, and custom automation for businesses. We show you what works today and clearly separate it from solutions needing customization or still in development.")}</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="catalog.html">{T("استكشف الكتالوج والباقات", "Explore catalog & packages")}</a>
-        <a class="btn btn-outline" href="contact.html">{T("اطلب استشارة", "Request a consultation")}</a>
+        <a class="btn btn-primary" href="/catalog">{T("استكشف الكتالوج والباقات", "Explore catalog & packages")}</a>
+        <a class="btn btn-outline" href="/contact">{T("اطلب استشارة", "Request a consultation")}</a>
         <a class="btn btn-ghost" href="{RE}" target="_blank" rel="noopener">{T("منصة العقارات العاملة ↗", "Live real estate platform ↗")}</a>
       </div>
       <div class="hero-chips">
@@ -254,18 +259,27 @@ home_body = f'''
         <span>{T("48 عنصرًا مصنّفًا حسب الجاهزية الفعلية", "48 items classified by real readiness")}</span>
         <span>{T("عربي RTL / إنجليزي LTR", "Arabic RTL / English LTR")}</span>
       </div>
+      <div class="hero-stats">
+        <div><strong>1</strong><span>{T("منصة عاملة مُتحقق منها", "Verified live platform")}</span></div>
+        <div><strong>48</strong><span>{T("عنصر كتالوج مصنّف", "Classified catalog items")}</span></div>
+        <div><strong>4</strong><span>{T("حالات جاهزية صريحة", "Explicit readiness statuses")}</span></div>
+        <div><strong>2</strong><span>{T("لغتان RTL / LTR", "Languages RTL / LTR")}</span></div>
+      </div>
     </div>
     <div class="hero-visual" id="heroVisual" aria-hidden="true">
-      <div class="core-ring r1"></div><div class="core-ring r2"></div>
-      <div class="core-fallback"></div>
-      <canvas id="coreCanvas"></canvas>
+      <div class="core-stage" id="coreStage">
+        <div class="core-ring r1"></div><div class="core-ring r2"></div><div class="core-ring r3"></div>
+        <div class="core-fallback"></div>
+        <canvas id="coreCanvas"></canvas>
+      </div>
+      <div class="core-orbit-label c1">AI CORE</div><div class="core-orbit-label c2">RAG</div><div class="core-orbit-label c3">API</div>
     </div>
   </div>
 </section>
 {section("القدرات الأساسية", "Core capabilities", "أولوياتنا: حلول عملية بقيمة حقيقية", "Our priorities: practical, high-value capabilities", "نركّز على القدرات الأكثر طلبًا وتأثيرًا في الشركات، مع وسم واضح لحالة كل قدرة بدل ادعاء جاهزية جميع الخدمات بالكامل.", "We focus on the most in-demand business capabilities, with an honest status badge on each instead of claiming everything is a finished product.", slot("priorityCards"))}
 {section("منتج عامل ومُتحقق منه", "Verified working product", "معاينة حقيقية قبل أي التزام", "See a working system before committing", "منصة إدارة العقارات والمقاولات تعمل على نطاقها المستقل ويمكن زيارتها مباشرة.", "Our real estate and contracting platform runs on its own domain and can be opened directly.", slot("platformCard"), alt=True)}
 {section("الشفافية في الجاهزية", "Readiness transparency", "كيف نصنّف المنتجات والخدمات؟", "How we classify products and services", "أربع حالات واضحة تساعدك على فهم ما تشتريه أو تجرّبه، دون الخلط بين العرض التجريبي والتشغيل الإنتاجي النهائي.", "Four clear statuses help you distinguish a demo from production-ready delivery.", slot("statusLegend") + f'<div class="notice notice-warn" style="margin-top:24px"><strong>{T("تنبيه واتساب والمدد: ", "WhatsApp & timelines: ")}</strong>{T("لا نعلن تكامل واتساب كخدمة مفعّلة بالكامل حتى يتم التحقق من القناة الرسمية والصلاحيات. الأسعار والمدد في الكتالوج استرشادية غير ملزمة ولا نضمن جداول زمنية قبل تحديد النطاق.", "We do not advertise WhatsApp integration as fully operational until the official channel and permissions are verified. Catalog prices and durations are indicative and non-binding; timelines are confirmed only after scoping.")}</div>')}
-{section("خدمات ذكاء وأنظمة متكاملة", "Integrated AI & systems", "قدراتنا في الذكاء الاصطناعي والأتمتة", "Our AI and automation services", "تُقدَّم هذه الخدمات كحلول مخصصة تُبنى حول بياناتك وعملياتك بعد مراجعة النطاق والتكاملات.", "Delivered as custom solutions built around your data and processes after scope and integration review.", slot("services", idx=[0, 2, 3, 6, 9, 11]) + '<div style="margin-top:26px"><a class="btn btn-outline" href="ai-agents.html">' + T("تفاصيل الوكلاء والمساعدات", "AI agents details") + '</a> <a class="btn btn-outline" href="automation.html">' + T("تفاصيل الأتمتة", "Automation details") + "</a></div>", sid="services")}
+{section("خدمات ذكاء وأنظمة متكاملة", "Integrated AI & systems", "قدراتنا في الذكاء الاصطناعي والأتمتة", "Our AI and automation services", "تُقدَّم هذه الخدمات كحلول مخصصة تُبنى حول بياناتك وعملياتك بعد مراجعة النطاق والتكاملات.", "Delivered as custom solutions built around your data and processes after scope and integration review.", slot("services", idx=[0, 2, 3, 6, 9, 11]) + '<div style="margin-top:26px"><a class="btn btn-outline" href="/ai-agents">' + T("تفاصيل الوكلاء والمساعدات", "AI agents details") + '</a> <a class="btn btn-outline" href="/automation">' + T("تفاصيل الأتمتة", "Automation details") + "</a></div>", sid="services")}
 {section("منهجية العمل", "How we work", "منهجية من الاكتشاف إلى التشغيل", "A structured path from discovery to operation", "خطوات منهجية مرنة تُكيَّف مع حجم المشروع ولا تشكّل جدولًا زمنيًا ملزمًا بحد ذاتها.", "A flexible methodology adapted to each project size — not a binding schedule by itself.", slot("process"), alt=True)}
 {section("أسئلة شائعة", "FAQ", "إجابات مباشرة قبل أن تبدأ", "Straight answers before you start", "", "", slot("faqs"))}
 {cta_band()}
@@ -307,7 +321,7 @@ re_agent_spot = f'''<div class="spotlight" id="re-agent"><div>
   <h2>{T("الوكيل العقاري الذكي", "Real Estate AI Agent")}</h2>
   <p>{T("وكيل متخصص في قطاع العقارات يساعد العملاء على البحث عن الوحدات المناسبة والاستفسار عن التوفر والأسعار وتأهيل طلب الحجز أو التواصل مع مندوب المبيعات. نعرض حاليًا سيناريو محاكاة توضيحي، بينما التشغيل الإنتاجي يتطلب ربطًا مباشرًا بقاعدة بيانات الوحدات وتحديثًا موثوقًا للأسعار وصلاحيات واضحة.", "A sector-focused agent helping prospects search units, check availability and pricing, and qualify viewings or sales handoff. A local illustrative simulation is shown today; production operation requires direct integration with verified unit data, current pricing, and clear permissions.")}</p>
   <div class="hero-actions" style="margin-top:22px">
-    <a class="btn btn-primary" href="catalog.html?product=AS-029">{T("بطاقة المنتج في الكتالوج (AS-029)", "Catalog item AS-029")}</a>
+    <a class="btn btn-primary" href="/catalog?product=AS-029">{T("بطاقة المنتج في الكتالوج (AS-029)", "Catalog item AS-029")}</a>
     <a class="btn btn-outline" href="contact.html?service=real-estate-ai-agent">{T("اطلب عرضًا مخصصًا", "Request a tailored walkthrough")}</a>
     <a class="btn btn-outline" href="{RE}" target="_blank" rel="noopener">{T("منصة العقارات العاملة ↗", "Live property platform ↗")}</a>
   </div>
@@ -333,7 +347,7 @@ agents_body = (
               "وكلاء ذكاء اصطناعي ومساعدات مؤسسية بإشراف بشري", "AI agents and corporate assistants under human supervision",
               "نساعدك على تصميم مساعدات تفهم اللغة العربية وسياسات مؤسستك وتنفذ مهام محددة بصلاحيات واضحة — مع توضيح دقيق لما يمكن عرضه توضيحيًا اليوم وما يحتاج تخصيصًا وربطًا.",
               "We help design assistants that understand Arabic and your organization's policies and execute defined tasks under clear permissions — clearly distinguishing what can be demonstrated today from what needs integration and customization.",
-              f'<a class="btn btn-primary" href="#assistantDemo">{T("جرّب المحاكاة المحلية", "Try the local simulation")}</a><a class="btn btn-outline" href="catalog.html?cat=1">{T("عناصر الكتالوج الذكية", "AI catalog items")}</a>')
+              f'<a class="btn btn-primary" href="#assistantDemo">{T("جرّب المحاكاة المحلية", "Try the local simulation")}</a><a class="btn btn-outline" href="/catalog?cat=1">{T("عناصر الكتالوج الذكية", "AI catalog items")}</a>')
     + section("وكيل القطاع العقاري", "Real estate agent", "الوكيل العقاري: من المحاكاة إلى الربط الفعلي", "Real estate agent: from simulation to live integration", "", "", re_agent_spot)
     + section("تجربة تفاعلية صادقة", "Interactive demo", "جرّب محاكاة المساعد داخل المتصفح", "Try the in-browser assistant simulation", "هذه التجربة تستخدم قواعد محلية محددة مسبقًا للإجابة عن أسئلة شائعة حول شركتنا وحالة خدماتنا؛ وهي غير متصلة بخادم ذكاء اصطناعي أو قنوات مراسلة خارجية.", "This demo uses predefined local rules to answer common questions about our company and service readiness; it is not connected to an external AI server or messaging channels.", chat_html, alt=True, sid="simulation")
     + section("أدوار الوكلاء", "Agent roles", "أدوار وكلاء يمكن تخصيصها لمؤسستك", "Agent roles customizable for your organization", "الأدوار التالية تصاميم قدرات قابلة للبناء والتخصيص وليست جميعها صناديق جاهزة مفعّلة فورًا. كل دور يحتاج قاعدة معرفة وصلاحيات وتكاملات تتوافق مع بياناتك.", "These roles are customizable capability blueprints, not all instantly enabled off-the-shelf boxes. Each requires a knowledge base, permissions, and integrations matched to your data.", slot("agents") + f'<div class="notice notice-info" style="margin-top:24px"><strong>* {T("ملاحظة القنوات: ", "Channel note: ")}</strong>{T("الإشارة إلى WhatsApp ضمن الوسوم أو الأمثلة تخص قناة تكامل محتملة تتطلب التحقق من القناة الرسمية والأذونات، ولا تعني أن خدمة واتساب مفعّلة بالكامل حاليًا.", "References to WhatsApp in tags or examples describe a potential integration channel subject to official channel and permission verification, not a fully operational service today.")}</div>', sid="roles")
@@ -358,7 +372,7 @@ auto_body = (
               "أتمتة العمليات التي تستهلك وقت فريقك يوميًا", "Automate the processes consuming your team's day",
               "نحلل العملية كما تتم فعليًا، ثم نصمم تدفق عمل يقلل الإدخال المتكرر والأخطاء ويربط الأنظمة عبر قنوات موثقة — دون وعود بتكاملات غير متاحة أو مدد غير واقعية.",
               "We map how work actually happens, then design workflows that reduce repetitive entry and errors while connecting systems via verified interfaces — without promises on unavailable integrations or unrealistic timelines.",
-              f'<a class="btn btn-primary" href="catalog.html?cat=2">{T("أتمتة الكتالوج والأسعار الاسترشادية", "Automation catalog items")}</a><a class="btn btn-outline" href="contact.html?service=automation">{T("ناقش عملية تريد أتمتتها", "Discuss a process to automate")}</a>')
+              f'<a class="btn btn-primary" href="/catalog?cat=2">{T("أتمتة الكتالوج والأسعار الاسترشادية", "Automation catalog items")}</a><a class="btn btn-outline" href="contact.html?service=automation">{T("ناقش عملية تريد أتمتتها", "Discuss a process to automate")}</a>')
     + section("سيناريوهات توضيحية", "Workflow scenarios", "كيف تسير عملية الأتمتة خطوة بخطوة؟", "How an automated workflow runs step by step", "استعرض نماذج مرئية لمسارات عمل مقترحة. هذه السيناريوهات توضيحية ولا تنفذ عمليات حقيقية من داخل هذه الصفحة، وربط أي قناة خارجية يتطلب واجهة API معتمدة.", "Browse visual examples of proposed workflows. These scenarios are illustrative and execute no live transactions on this page; external channels require approved APIs.", slot("flowSection"))
     + section("خدمات الأتمتة", "Automation services", "حلول الأتمتة والتحليل المخصصة", "Custom automation and analytics solutions", "تُسعّر كل خدمة وتُجدول بعد فهم عدد الخطوات والأنظمة المرتبطة وحجم البيانات.", "Each service is priced and scheduled after reviewing step counts, connected systems, and data volume.", slot("services", idx=[2, 5, 7, 4, 3, 9]), alt=True)
     + section("التكامل مع أنظمتك", "System integration", "بياناتك وأنظمتك في منظومة واحدة", "Your data and systems working together", "الربط الناجح يبدأ من توثيق واجهات البرمجة وصلاحيات الوصول وبيئة اختبار آمنة.", "Successful integration starts with API documentation, access permissions, and a safe test environment.", integ_cards + f'<div class="notice notice-info" style="margin-top:24px"><strong>{T("شرط التكامل: ", "Integration requirement: ")}</strong>{T("توافر واجهة API رسمية ووثائقها وصلاحيات الحساب شرط أساسي. أي ربط مع واتساب أو خدمات طرف ثالث يخضع لسياسات ورسوم وموافقات المزود ولا يُفترض جاهزيته تلقائيًا.", "An official API, documentation, and account permissions are prerequisites. Any connection to WhatsApp or third-party services is subject to provider policies, fees, and approvals and cannot be assumed ready by default.")}</div>', sid="integrations")
@@ -375,12 +389,12 @@ PAGES.append(dict(key="automation", file="automation.html",
 
 # 5. SOFTWARE
 sw_cards_data = [
-    ("تطبيقات ويب وبوابات مخصصة", "Custom web apps & portals", "أنظمة داخلية وبوابات عملاء وشركاء مصممة حول سير العمل والصلاحيات الخاصة بمؤسستك.", "Internal tools and customer or partner portals designed around your workflows and permissions.", "catalog.html?product=AS-042"),
-    ("المنصات والمواقع العقارية", "Property portals & platforms", "منصات إدارة وتشغيل عقاري مثل منصتنا العاملة، ومواقع عرض وحدات واستقبال استفسارات حسب النطاق.", "Operational property platforms like our live system, plus listing and enquiry websites scoped to your needs.", "catalog.html?product=AS-007"),
-    ("أنظمة CRM وإدارة الطلبات", "CRM & request management", "إدارة العملاء المحتملين ومراحل البيع وطلبات الخدمة والصيانة والتذاكر مع مسارات متابعة واضحة.", "Lead pipelines, sales stages, service and maintenance requests, and support tickets with clear tracking.", "catalog.html?product=AS-019"),
-    ("لوحات المؤشرات والتقارير", "Dashboards & reporting", "لوحات متابعة تنفيذية ورسوم بيانية تعرض المؤشرات الفعلية المتاحة من بيانات أنظمتك بجودة موثوقة.", "Executive dashboards and charts showing real KPIs from your systems, dependent on data availability and quality.", "catalog.html?product=AS-025"),
-    ("المواقع المؤسسية وكتالوجات المنتجات", "Corporate & catalog websites", "مواقع تعريفية متعددة اللغات وكتالوجات رقمية قابلة للبحث وتهيئة استضافة ونشر آمنة وسريعة.", "Bilingual corporate websites, searchable digital catalogs, and secure, fast hosting and deployment setups.", "catalog.html?cat=0"),
-    ("صيانة وتطوير مستمر", "Managed maintenance & evolution", "عقود صيانة وتطوير وتحسين مستمر بنطاق واضح ومستوى خدمة يُتفق عليه تعاقديًا دون وعود افتراضية.", "Maintenance and continuous improvement agreements with an explicitly agreed scope and SLA.", "catalog.html?product=AS-045"),
+    ("تطبيقات ويب وبوابات مخصصة", "Custom web apps & portals", "أنظمة داخلية وبوابات عملاء وشركاء مصممة حول سير العمل والصلاحيات الخاصة بمؤسستك.", "Internal tools and customer or partner portals designed around your workflows and permissions.", "/catalog?product=AS-042"),
+    ("المنصات والمواقع العقارية", "Property portals & platforms", "منصات إدارة وتشغيل عقاري مثل منصتنا العاملة، ومواقع عرض وحدات واستقبال استفسارات حسب النطاق.", "Operational property platforms like our live system, plus listing and enquiry websites scoped to your needs.", "/catalog?product=AS-007"),
+    ("أنظمة CRM وإدارة الطلبات", "CRM & request management", "إدارة العملاء المحتملين ومراحل البيع وطلبات الخدمة والصيانة والتذاكر مع مسارات متابعة واضحة.", "Lead pipelines, sales stages, service and maintenance requests, and support tickets with clear tracking.", "/catalog?product=AS-019"),
+    ("لوحات المؤشرات والتقارير", "Dashboards & reporting", "لوحات متابعة تنفيذية ورسوم بيانية تعرض المؤشرات الفعلية المتاحة من بيانات أنظمتك بجودة موثوقة.", "Executive dashboards and charts showing real KPIs from your systems, dependent on data availability and quality.", "/catalog?product=AS-025"),
+    ("المواقع المؤسسية وكتالوجات المنتجات", "Corporate & catalog websites", "مواقع تعريفية متعددة اللغات وكتالوجات رقمية قابلة للبحث وتهيئة استضافة ونشر آمنة وسريعة.", "Bilingual corporate websites, searchable digital catalogs, and secure, fast hosting and deployment setups.", "/catalog?cat=0"),
+    ("صيانة وتطوير مستمر", "Managed maintenance & evolution", "عقود صيانة وتطوير وتحسين مستمر بنطاق واضح ومستوى خدمة يُتفق عليه تعاقديًا دون وعود افتراضية.", "Maintenance and continuous improvement agreements with an explicitly agreed scope and SLA.", "/catalog?product=AS-045"),
 ]
 sw_cards = '<div class="grid-3">' + "".join(
     f'<article class="card"><div class="card-top"><span class="badge badge-custom">حل يتطلب تخصيصًا</span><span class="small">{T("برمجيات مخصصة", "Custom software")}</span></div><h3>{T(a, e)}</h3><p>{T(da, de)}</p><a class="card-link" href="{href}">{T("النطاق والسعر الاسترشادي", "Scope & indicative pricing")}</a></article>'
@@ -407,7 +421,7 @@ PAGES.append(dict(key="software", file="software.html",
 # 6. INDUSTRIES
 re_ind = f'''<div class="notice notice-info" style="margin-bottom:28px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
   <div style="max-width:780px"><strong>{T("العقارات قطاعنا الأكثر نضجًا:", "Real estate is our most mature sector:")}</strong> {T("لدينا منصة عاملة ومُتحقق منها لإدارة العقارات والمقاولات على realestate.asabsoft.ai، إلى جانب وكيل عقاري ذكي متاح للمحاكاة وعناصر قطاعية أخرى في الكتالوج مخصصة أو قيد التطوير بحسب بطاقة كل عنصر.", "We have a verified live real estate and contracting platform at realestate.asabsoft.ai, plus a real-estate AI agent available for simulation and additional sector catalog items with their own customization or development status.")}</div>
-  <a class="btn btn-primary btn-sm" href="software.html#realestate-platform">{T("معاينة منصة العقارات", "View property platform")}</a>
+  <a class="btn btn-primary btn-sm" href="/software#realestate-platform">{T("معاينة منصة العقارات", "View property platform")}</a>
 </div>'''
 industries_body = (
     page_hero("industries", "حلول القطاعات", "Industry Solutions", None, "حلول حسب طبيعة القطاع", "Solutions Tailored by Sector",
@@ -417,7 +431,7 @@ industries_body = (
     + section("قطاعات نخدمها", "Sectors we serve", "التحديات واتجاهات الحل لكل قطاع", "Challenges and solution directions by sector", "الحلول المعروضة هنا اتجاهات مخصصة للبناء والتكامل، ويمكن ربطها بعناصر كتالوج محددة لمعرفة نطاقات الأسعار الاسترشادية.", "Directions shown here are custom solution scopes that can be linked to specific catalog items for indicative pricing.", re_ind + slot("sectors"), center=False)
     + section("منهج التكييف القطاعي", "Sector adaptation method", "كيف نكيّف الحل لقطاعك؟", "How we adapt a solution to your sector", "", "", slot("process"), alt=True)
     + section("تصفح الكتالوج حسب التصنيف", "Browse catalog categories", "انتقل مباشرة إلى نطاقات الأسعار الاسترشادية", "Jump straight to indicative price scopes", "جميع الأسعار استرشادية غير ملزمة، وكل عنصر يوضح حالة جاهزيته الفعلية وشروطه.", "All prices are indicative and non-binding, and each item states its actual readiness and conditions.",
-              '<div class="chip-row">' + "".join(f'<a class="chip" href="catalog.html?cat={i}">{T(a, e)}</a>' for i, (a, e) in enumerate(zip([
+              '<div class="chip-row">' + "".join(f'<a class="chip" href="/catalog?cat={i}">{T(a, e)}</a>' for i, (a, e) in enumerate(zip([
                   "المواقع والحضور الرقمي", "الذكاء الاصطناعي والمحادثة", "الأتمتة وCRM والتكامل", "العقارات وإدارة الأملاك",
                   "الشقق المخدومة والضيافة", "المطاعم والمقاهي", "السوبر ماركت والتجزئة", "الأنظمة والخدمات الاحترافية"
               ], [
@@ -576,15 +590,22 @@ def build():
     rendered = json.loads(jobs_out)
 
     for p in PAGES:
-        h = head_html(p["key"], BASE + "/" if p["key"] == "home" else BASE + "/" + p["file"], p["ta"], p["te"], p["da"], p["de"])
+        h = head_html(p["key"], BASE + page_url(p["key"]), p["ta"], p["te"], p["da"], p["de"])
         b = header_html(p["key"]).replace('data-title-ar="" data-title-en="" data-desc-ar="" data-desc-en=""',
             f'data-title-ar="{esc(p["ta"])}" data-title-en="{esc(p["te"])}" data-desc-ar="{esc(p["da"])}" data-desc-en="{esc(p["de"])}"')
         main = f'<main id="mainContent">{p["body"]}</main>'
         html_out = h + b + main + footer_html()
         for k, v in rendered.items():
             html_out = html_out.replace("@@" + k + "@@", v)
+        html_out = re.sub(r'href="index\.html', 'href="/', html_out)
+        html_out = re.sub(r'href="(about|ai-agents|automation|software|industries|catalog|contact)\.html', r'href="/', html_out)
+        html_out = html_out.replace('src="assets/', 'src="/assets/').replace('href="assets/', 'href="/assets/')
         if "@@" in html_out:
             raise RuntimeError("Unreplaced token in " + p["file"])
+        if ".html" in html_out.replace("index.html", "").replace("sitemap", ""):
+            import sys
+            for m in re.finditer(r'.{0,40}\.html.{0,20}', html_out):
+                print("HTML URL REF in", p["file"], m.group(0), file=sys.stderr)
         out_path = os.path.join(ROOT, p["file"])
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(html_out)
@@ -593,7 +614,7 @@ def build():
     today = datetime.date.today().isoformat()
     urls = []
     for p in PAGES:
-        loc = BASE + "/" if p["key"] == "home" else BASE + "/" + p["file"]
+        loc = BASE + page_url(p["key"])
         pr = "1.0" if p["key"] == "home" else "0.8"
         urls.append(f"  <url><loc>{loc}</loc><lastmod>{today}</lastmod><changefreq>monthly</changefreq><priority>{pr}</priority></url>")
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n"

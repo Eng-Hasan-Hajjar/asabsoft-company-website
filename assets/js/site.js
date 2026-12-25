@@ -248,6 +248,7 @@
     renderCatalog();
     renderServiceSelect();
     initAssistantText(true);
+    setupMotion(!initial);
   }
 
   // Local assistant demo (explicitly offline simulation)
@@ -258,6 +259,32 @@
     { keys: ["أتمتة", "automation", "ربط", "تكامل", "api"], ar: "نبني أتمتة العمليات وربط الأنظمة عبر REST API وWebhooks وأدوات مثل n8n حسب توثيق أنظمتكم وصلاحياتها. ابدأ من صفحة الأتمتة أو الكتالوج لاختيار نطاق أولي.", en: "We build process automation and system integrations via REST APIs, webhooks, and tools such as n8n based on your APIs and permissions. Start on the Automation page or Catalog to shortlist a scope." },
     { keys: ["جاهز", "حالة", "48", "كتالوج", "catalog", "ready", "status"], ar: "الكتالوج يضم 48 عنصرًا مصنفة بشفافية: 32 حلًا يتطلب تخصيصًا، وعنصرين متاحين للعرض التوضيحي (أصول سابقة تحتاج تخصيصًا أو مراجعة)، و14 خدمة قيد التطوير أو بانتظار تحقق، بينما منصة العقارات وحدها معروضة كمنتج عامل مُتحقق منه.", en: "The 48 catalog entries are transparently classified: 32 custom solutions, 2 demonstration-ready prior assets (needing customization or review), and 14 planned/unverified services. The real estate platform alone is highlighted as a verified working product." },
   ];
+
+  const AgentBridge = {
+    config: Object.freeze({ mode: "local-simulation", endpoint: "", timeoutMs: 12000 }),
+    async ask(question) {
+      if (this.config.mode === "live-proxy" && this.config.endpoint) {
+        try {
+          const u = new URL(this.config.endpoint, window.location.origin);
+          if (u.origin === window.location.origin) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(function () { ctrl.abort(); }, this.config.timeoutMs);
+            const res = await fetch(u.href, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message: String(question).slice(0, 500), locale: lang }),
+              credentials: "same-origin", signal: ctrl.signal
+            });
+            clearTimeout(timer);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && typeof data.reply === "string") return data.reply.slice(0, 3000);
+            }
+          }
+        } catch (e) { /* fall back to local simulation */ }
+      }
+      return assistantReply(question);
+    }
+  };
 
   function assistantReply(q) {
     const n = normalize(q);
@@ -289,7 +316,7 @@
     assistantPrompts().forEach(function (p) {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = p;
-      b.addEventListener("click", function () { pushMsg(p, "user"); pushMsg(assistantReply(p), "bot"); });
+      b.addEventListener("click", async function () { pushMsg(p, "user"); pushMsg(await AgentBridge.ask(p), "bot"); });
       chips.appendChild(b);
     });
     if (reset) {
@@ -304,73 +331,301 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let w = 0, h = 0, raf = 0, visible = true, t = 0;
-    const pointer = { x: 0, y: 0 };
-    const nodes = [];
-    const N = 46;
+    const lowPower = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.connection && navigator.connection.saveData);
+    const N = lowPower ? 46 : 68;
+    let w = 0, h = 0, raf = 0, visible = true, running = false, lastFrame = 0, t = 0;
+    const pointer = { tx: 0, ty: 0, x: 0, y: 0 };
+    const core = [], sats = [], edges = [], pulses = [], ripples = [];
+    const golden = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < N; i++) {
-      const phi = Math.acos(-1 + (2 * i) / N);
-      const theta = Math.sqrt(N * Math.PI) * phi;
-      nodes.push({ phi: phi, theta: theta, r: 0.62 + (i % 5) * 0.055 });
+      const y = 1 - (i / (N - 1)) * 2;
+      const rad = Math.sqrt(1 - y * y);
+      const th = golden * i;
+      core.push({ x: rad * Math.cos(th), y: y, z: rad * Math.sin(th), ph: (i * 0.37) % 6.28 });
     }
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        const dx = core[i].x - core[j].x, dy = core[i].y - core[j].y, dz = core[i].z - core[j].z;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < 0.56) edges.push([i, j]);
+      }
+    }
+    const planes = [
+      { tilt: 0.42, roll: 0.3, speed: 0.32, r: 1.55 },
+      { tilt: -0.68, roll: -0.25, speed: -0.24, r: 1.72 },
+      { tilt: 1.05, roll: 0.5, speed: 0.2, r: 1.88 },
+    ];
+    planes.forEach(function (pl, pi) {
+      for (let k = 0; k < 8; k++) sats.push({ pl: pl, off: (k / 8) * Math.PI * 2, pi: pi });
+    });
+    const pc = Math.min(edges.length, lowPower ? 9 : 16);
+    for (let i = 0; i < pc; i++) pulses.push({ e: (i * 7) % edges.length, u: (i * 0.19) % 1, sp: 0.45 + (i % 5) * 0.12, violet: i % 2 === 1 });
+
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, w < 640 ? 1.5 : 1.75);
       w = rect.width; h = rect.height;
       canvas.width = Math.max(1, Math.round(w * dpr));
       canvas.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw();
+      if (reduced) draw(0.016);
     }
-    function draw() {
+
+    function project(x, y, z, cx, cy, R0) {
+      const fov = 4.4;
+      const s = fov / (fov - z);
+      return { x: cx + x * R0 * s, y: cy + y * R0 * s, z: z, s: s };
+    }
+
+    function draw(dt) {
       if (!w || !h) return;
-      ctx.clearRect(0, 0, w, h);
-      const cx = w / 2 + pointer.x * 10, cy = h / 2 + pointer.y * 10;
-      const R0 = Math.min(w, h) * 0.36;
-      const pts = nodes.map(function (n) {
-        const phi = n.phi + t * 0.08;
-        const th = n.theta + t * 0.22;
-        return {
-          x: cx + R0 * n.r * Math.sin(phi) * Math.cos(th),
-          y: cy + R0 * n.r * Math.cos(phi) * 0.92,
-          z: Math.sin(phi) * Math.sin(th),
-        };
-      });
-      for (let i = 0; i < pts.length; i++) {
-        for (let j = i + 1; j < pts.length; j++) {
-          const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
-          const d = Math.sqrt(dx * dx + dy * dy);
-          if (d < R0 * 0.52) {
-            ctx.strokeStyle = "rgba(34,211,238," + ((1 - d / (R0 * 0.52)) * 0.28).toFixed(3) + ")";
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke();
-          }
-        }
+      t += dt;
+      pointer.x += (pointer.tx - pointer.x) * 0.055;
+      pointer.y += (pointer.ty - pointer.y) * 0.055;
+      const ry = t * 0.22 + pointer.x * 0.85;
+      const rx = pointer.y * 0.6 + Math.sin(t * 0.17) * 0.14;
+      const cyw = Math.cos(ry), syw = Math.sin(ry), cxr = Math.cos(rx), sxr = Math.sin(rx);
+      const cx = w / 2, cy = h / 2, R0 = Math.min(w, h) * 0.235;
+
+      function rot(x, y, z) {
+        const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
+        const y2 = y * cxr - z1 * sxr, z2 = y * sxr + z1 * cxr;
+        return { x: x1, y: y2, z: z2 };
       }
-      pts.forEach(function (p, i) {
-        ctx.fillStyle = i % 4 === 0 ? "#8B5CF6" : "#22D3EE";
-        ctx.globalAlpha = 0.5 + (p.z + 1) * 0.24;
-        ctx.beginPath(); ctx.arc(p.x, p.y, i % 6 === 0 ? 3.4 : 2.1, 0, Math.PI * 2); ctx.fill();
+
+      ctx.clearRect(0, 0, w, h);
+      const gcx = cx + pointer.x * 14, gcy = cy + pointer.y * 12;
+      const glow = ctx.createRadialGradient(gcx - R0 * 0.25, gcy - R0 * 0.25, R0 * 0.05, gcx, gcy, R0 * 1.35);
+      glow.addColorStop(0, "rgba(34,211,238,0.26)");
+      glow.addColorStop(0.42, "rgba(139,92,246,0.16)");
+      glow.addColorStop(1, "rgba(5,7,13,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(gcx, gcy, R0 * 1.4, 0, Math.PI * 2); ctx.fill();
+
+      const pts = core.map(function (n, i) {
+        const breath = 1 + Math.sin(t * 1.3 + n.ph) * 0.028;
+        const r = rot(n.x * breath, n.y * breath, n.z * breath);
+        const p = project(r.x, r.y, r.z, cx, cy, R0);
+        p.raw = r;
+        return p;
+      });
+
+      const sp = [];
+      sats.forEach(function (s, idx) {
+        const a = s.off + t * s.pl.speed;
+        let x = Math.cos(a) * s.pl.r, y = 0, z = Math.sin(a) * s.pl.r;
+        const ct = Math.cos(s.pl.tilt), st = Math.sin(s.pl.tilt);
+        const y1 = y * ct - z * st, z1 = y * st + z * ct;
+        const cr = Math.cos(s.pl.roll), sr = Math.sin(s.pl.roll);
+        const x2 = x * cr - y1 * sr, y2 = x * sr + y1 * cr;
+        const r = rot(x2, y2, z1);
+        const p = project(r.x, r.y, r.z, cx, cy, R0);
+        p.sat = true; p.pi = s.pi;
+        sp.push({ idx: idx, p: p });
+      });
+
+      // Neural edges
+      const light = document.documentElement.getAttribute("data-theme") === "light";
+      ctx.lineWidth = 1;
+      for (let k = 0; k < edges.length; k++) {
+        const e = edges[k], a = pts[e[0]], b = pts[e[1]];
+        const depth = Math.max(0, Math.min(1, ((a.z + b.z) * 0.25 + 1.3) / 2.6));
+        const alpha = light ? (0.12 + depth * 0.3) : (0.06 + depth * 0.24);
+        ctx.strokeStyle = light
+          ? (k % 5 === 0 ? "rgba(124,58,237," + alpha.toFixed(3) + ")" : "rgba(8,145,178," + alpha.toFixed(3) + ")")
+          : (k % 5 === 0 ? "rgba(139,92,246," + alpha.toFixed(3) + ")" : "rgba(34,211,238," + alpha.toFixed(3) + ")");
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      // Satellite -> core data links
+      sp.forEach(function (s, i) {
+        if (i % 2) return;
+        const target = pts[(i * 5) % pts.length];
+        ctx.strokeStyle = light ? "rgba(124,58,237,0.14)" : "rgba(139,92,246,0.1)";
+        ctx.beginPath(); ctx.moveTo(s.p.x, s.p.y); ctx.lineTo(target.x, target.y); ctx.stroke();
+      });
+
+      // Animated data pulses along neural edges
+      pulses.forEach(function (pu) {
+        pu.u += dt * pu.sp;
+        if (pu.u > 1) { pu.u = 0; pu.e = (pu.e + 11) % edges.length; }
+        const e = edges[pu.e];
+        if (!e) return;
+        const a = pts[e[0]], b = pts[e[1]];
+        const px = a.x + (b.x - a.x) * pu.u, py = a.y + (b.y - a.y) * pu.u;
+        ctx.fillStyle = pu.violet ? "rgba(167,139,250,0.25)" : "rgba(34,211,238,0.25)";
+        ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pu.violet ? "#C4B5FD" : "#67E8F9";
+        ctx.beginPath(); ctx.arc(px, py, 1.7, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Depth-sorted nodes
+      const all = pts.map(function (p, i) { return { p: p, i: i, sat: false }; })
+        .concat(sp.map(function (s) { return { p: s.p, i: s.idx, sat: true }; }))
+        .sort(function (a, b) { return a.p.z - b.p.z; });
+      all.forEach(function (item) {
+        const p = item.p;
+        const depth = Math.max(0.15, Math.min(1, (p.z + 2) / 3.6));
+        const rad = (item.sat ? 2.3 : 1.9) * p.s * (depth * 0.6 + 0.55);
+        ctx.fillStyle = light
+          ? (item.sat ? "rgba(124,58,237,0.12)" : "rgba(8,145,178,0.1)")
+          : (item.sat ? "rgba(167,139,250,0.2)" : "rgba(34,211,238,0.16)");
+        ctx.beginPath(); ctx.arc(p.x, p.y, rad * (light ? 2.1 : 3.1), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = light
+          ? (item.sat ? "#7C3AED" : "#0E7490")
+          : (item.sat ? "#A78BFA" : (item.i % 7 === 0 ? "#C4B5FD" : "#22D3EE"));
+        ctx.globalAlpha = 0.45 + depth * 0.55;
+        ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
       });
       ctx.globalAlpha = 1;
+
+      // Nucleus highlight
+      const nuc = ctx.createRadialGradient(cx - 4, cy - 5, 1, cx, cy, R0 * 0.34);
+      nuc.addColorStop(0, "rgba(224,242,254,0.35)");
+      nuc.addColorStop(0.5, "rgba(34,211,238,0.12)");
+      nuc.addColorStop(1, "rgba(34,211,238,0)");
+      ctx.fillStyle = nuc;
+      ctx.beginPath(); ctx.arc(cx, cy, R0 * 0.34, 0, Math.PI * 2); ctx.fill();
+
+      // Pointer ripple effects
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.age += dt;
+        if (rp.age > 1.2) { ripples.splice(i, 1); continue; }
+        const k = rp.age / 1.2;
+        ctx.strokeStyle = "rgba(34,211,238," + ((1 - k) * 0.5).toFixed(3) + ")";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx, cy, R0 * (0.4 + k * 2.2), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.lineWidth = 1;
     }
-    function loop() {
-      if (!reduced && visible && !document.hidden) { t += 0.016; draw(); }
-      raf = requestAnimationFrame(loop);
+
+    function frame(now) {
+      if (!running) return;
+      raf = requestAnimationFrame(frame);
+      if (lowPower && now - lastFrame < 33) return;
+      const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
+      lastFrame = now;
+      draw(dt);
     }
+    function syncLoop() {
+      const should = !reduced && visible && !document.hidden;
+      if (should && !running) {
+        running = true; lastFrame = 0;
+        raf = requestAnimationFrame(frame);
+      } else if (!should && running) {
+        running = false;
+        cancelAnimationFrame(raf); raf = 0;
+      }
+    }
+
     resize();
+    draw(0);
     window.addEventListener("resize", resize, { passive: true });
-    canvas.parentElement.addEventListener("pointermove", function (e) {
+    const host = canvas.closest(".hero-visual") || canvas;
+    host.addEventListener("pointermove", function (e) {
       const r = canvas.getBoundingClientRect();
-      pointer.x = (e.clientX - r.left) / r.width - 0.5;
-      pointer.y = (e.clientY - r.top) / r.height - 0.5;
-      if (reduced) draw();
+      pointer.tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      pointer.ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    }, { passive: true });
+    host.addEventListener("pointerleave", function () { pointer.tx = 0; pointer.ty = 0; }, { passive: true });
+    host.addEventListener("pointerdown", function () {
+      if (reduced) return;
+      if (ripples.length < 3) ripples.push({ age: 0 });
     }, { passive: true });
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; }).observe(canvas);
+      new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; syncLoop(); }).observe(canvas);
     }
-    if (!reduced) raf = requestAnimationFrame(loop);
-    window.addEventListener("pagehide", function () { cancelAnimationFrame(raf); });
+    document.addEventListener("visibilitychange", syncLoop);
+    window.addEventListener("pagehide", function () { running = false; cancelAnimationFrame(raf); }, { passive: true });
+    syncLoop();
+  }
+
+  // Motion system: never hides content when JS fails or motion is disabled.
+  const motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  let revealIO = null;
+  function setupMotion(soft) {
+    if (motionQuery.matches || !("IntersectionObserver" in window)) {
+      document.documentElement.classList.remove("motion-ready");
+      return;
+    }
+    if (revealIO) revealIO.disconnect();
+    revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add("is-in");
+          revealIO.unobserve(en.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -7% 0px", threshold: 0.08 });
+
+    const tracked = [];
+    document.querySelectorAll(".section-head, .card, .step-card, .spotlight, .notice, .faq-item, .chat-demo, .filters-panel, .cta-band").forEach(function (el) {
+      if (el.closest("#catalogGrid")) return;
+      let mode = "";
+      const grid = el.parentElement;
+      if (el.classList.contains("card") && grid && (grid.classList.contains("grid-3") || grid.classList.contains("grid-4"))) {
+        const sibs = Array.prototype.slice.call(grid.children);
+        const col = sibs.indexOf(el) % 3;
+        mode = col === 0 ? "start" : (col === 2 ? "end" : "");
+      } else if (el.classList.contains("step-card")) {
+        mode = "fade";
+      }
+      const delay = (function () {
+        if (el.classList.contains("step-card")) {
+          const sibs = Array.prototype.slice.call(grid.children);
+          return Math.min(300, sibs.indexOf(el) * 55);
+        }
+        if (grid && (grid.classList.contains("grid-3") || grid.classList.contains("grid-4"))) {
+          return Math.min(200, (Array.prototype.slice.call(grid.children).indexOf(el) % 3) * 65);
+        }
+        return 0;
+      })();
+      el.setAttribute("data-reveal", mode);
+      if (delay) el.style.setProperty("--d", delay + "ms");
+      tracked.push(el);
+    });
+    document.querySelectorAll(".steps-grid").forEach(function (el) { tracked.push(el); });
+    document.documentElement.classList.add("motion-ready");
+    tracked.forEach(function (el) {
+      if (soft) { el.classList.add("is-in"); }
+      else revealIO.observe(el);
+    });
+  }
+
+  // Parallax, header state, and interactive card spotlight
+  function initMotionExtras() {
+    const header = document.querySelector(".site-header");
+    const heroVisual = document.getElementById("heroVisual");
+    const stage = document.getElementById("coreStage");
+    let ticking = false;
+    function update() {
+      ticking = false;
+      const y = window.scrollY || window.pageYOffset || 0;
+      if (header) header.classList.toggle("is-scrolled", y > 18);
+      if (!motionQuery.matches && heroVisual && stage && window.innerWidth > 980) {
+        const r = heroVisual.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight) {
+          const shift = Math.max(-24, Math.min(24, (r.top + r.height / 2 - window.innerHeight / 2) * -0.055));
+          stage.style.transform = "translate3d(0," + shift.toFixed(1) + "px,0)";
+        }
+      } else if (stage) {
+        stage.style.transform = "";
+      }
+    }
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+
+    if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      document.addEventListener("pointermove", function (e) {
+        const card = e.target && e.target.closest ? e.target.closest(".card") : null;
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
+        card.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
+      }, { passive: true });
+    }
   }
 
   function bindEvents() {
@@ -466,7 +721,8 @@
       const inp = document.getElementById("chatInput");
       const val = inp.value.trim();
       if (!val) return;
-      pushMsg(val, "user"); pushMsg(assistantReply(val), "bot");
+      pushMsg(val, "user");
+      AgentBridge.ask(val).then(function (reply) { pushMsg(reply, "bot"); });
       inp.value = "";
     });
 
@@ -510,6 +766,7 @@
   applyLang(lang, true);
   bindEvents();
   initHeroCanvas();
+  initMotionExtras();
 
   const initialProduct = params.get("product");
   if (initialProduct && document.getElementById("productModal") && D.products.some(function (p) { return p.id === initialProduct; })) {

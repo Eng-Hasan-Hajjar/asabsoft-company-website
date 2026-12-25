@@ -37,7 +37,7 @@
       "<p>" + esc(ar ? "منصة برمجية عاملة ومستقلة تخدم إدارة العقارات والمقاولات، ويمكن فتحها ومعاينتها مباشرة على نطاقها الرسمي. توضح هذه المنصة قدرتنا الفعلية على بناء الأنظمة التشغيلية، بينما تُحدد تخصيصاتها وتكاملاتها الإضافية حسب نطاق كل مشروع." : "An independent, working platform serving real estate and contracting operations, directly accessible on its official domain. It demonstrates our ability to deliver operational systems; custom scopes and integrations are defined per project.") + "</p>" +
       '<div class="hero-actions" style="margin-top:22px">' +
       '<a class="btn btn-primary" href="' + D.realEstateUrl + '" target="_blank" rel="noopener">' + esc(ar ? "زيارة المنصة المباشرة ↗" : "Open live platform ↗") + "</a>" +
-      '<a class="btn btn-outline" href="contact.html?service=real-estate-platform">' + esc(ar ? "اطلب عرضًا أو تخصيصًا" : "Request a demo or customization") + "</a>" +
+      '<a class="btn btn-outline" href="/contact?service=real-estate-platform">' + esc(ar ? "اطلب عرضًا أو تخصيصًا" : "Request a demo or customization") + "</a>" +
       "</div></div><div class=\"spotlight-side\">" +
       "<h3 style=\"margin-top:0\">" + esc(ar ? "حقائق قابلة للتحقق" : "Verifiable facts") + "</h3>" +
       '<ul class="check-list">' +
@@ -50,12 +50,12 @@
   function priorityCards(D, lang) {
     const ar = lang === "ar";
     const items = [
-      { ic: "building", st: "verified", ar: "منصة إدارة العقارات", en: "Real Estate Management Platform", dAr: "منصة تشغيلية عاملة لإدارة العقارات والمقاولات متاحة للمعاينة المباشرة.", dEn: "A live operational platform for real estate and contracting management, open for direct inspection.", href: "software.html#realestate-platform", ctaAr: "تفاصيل المنصة", ctaEn: "Platform details" },
-      { ic: "building", st: "demo", ar: "الوكيل العقاري الذكي", en: "Real Estate AI Agent", dAr: "مساعد للبحث عن الوحدات والاستفسار عن التوفر والأسعار بسيناريو تجريبي تفاعلي، والربط الإنتاجي يتطلب تخصيصًا.", dEn: "An assistant for property search and availability/price inquiries with an interactive demo scenario; production connection requires customization.", href: "ai-agents.html#re-agent", ctaAr: "جرّب المحاكاة", ctaEn: "Try simulation" },
-      { ic: "zap", st: "custom", ar: "أتمتة العمليات التجارية", en: "Business Process Automation", dAr: "تبسيط سير العمل وربط الخطوات بين الأنظمة والإشعارات والتقارير وفق عمليات شركتك الفعلية.", dEn: "Streamline workflows connecting steps, notifications, and reports across systems to match your actual operations.", href: "automation.html", ctaAr: "استكشف الأتمتة", ctaEn: "Explore automation" },
-      { ic: "robot", st: "custom", ar: "المساعدات المؤسسية الذكية", en: "Corporate AI Assistants", dAr: "مساعدات معرفة وخدمة عملاء ومبيعات تستند إلى مستنداتك وسياساتك مع تحويل للموظفين وإشراف بشري.", dEn: "Knowledge, customer service, and sales assistants grounded in your documents and policies with staff handoff and human oversight.", href: "ai-agents.html", ctaAr: "أنواع الوكلاء", ctaEn: "Explore agents" },
-      { ic: "code", st: "custom", ar: "تطوير البرمجيات المخصصة", en: "Custom Software Development", dAr: "تطبيقات ويب وبوابات وأنظمة داخلية ولوحات مؤشرات مصممة حول متطلبات عملك بدل القوالب الجاهزة.", dEn: "Web applications, portals, internal tools, and dashboards designed around your requirements instead of generic templates.", href: "software.html", ctaAr: "حلول البرمجيات", ctaEn: "Software solutions" },
-      { ic: "db", st: "custom", ar: "البيانات وتكامل الأنظمة", en: "Data & System Integrations", dAr: "ربط الأنظمة عبر REST API وWebhooks وترحيل Excel إلى قواعد بيانات مع ضبط الصلاحيات وجودة البيانات.", dEn: "Connect systems via REST APIs and webhooks, migrate Excel to databases, with permission and data-quality controls.", href: "automation.html#integrations", ctaAr: "التكاملات", ctaEn: "Integrations" },
+      { ic: "building", st: "verified", ar: "منصة إدارة العقارات", en: "Real Estate Management Platform", dAr: "منصة تشغيلية عاملة لإدارة العقارات والمقاولات متاحة للمعاينة المباشرة.", dEn: "A live operational platform for real estate and contracting management, open for direct inspection.", href: "/software#realestate-platform", ctaAr: "تفاصيل المنصة", ctaEn: "Platform details" },
+      { ic: "building", st: "demo", ar: "الوكيل العقاري الذكي", en: "Real Estate AI Agent", dAr: "مساعد للبحث عن الوحدات والاستفسار عن التوفر والأسعار بسيناريو تجريبي تفاعلي، والربط الإنتاجي يتطلب تخصيصًا.", dEn: "An assistant for property search and availability/price inquiries with an interactive demo scenario; production connection requires customization.", href: "/ai-agents#re-agent", ctaAr: "جرّب المحاكاة", ctaEn: "Try simulation" },
+      { ic: "zap", st: "custom", ar: "أتمتة العمليات التجارية", en: "Business Process Automation", dAr: "تبسيط سير العمل وربط الخطوات بين الأنظمة والإشعارات والتقارير وفق عمليات شركتك الفعلية.", dEn: "Streamline workflows connecting steps, notifications, and reports across systems to match your actual operations.", href: "/automation", ctaAr: "استكشف الأتمتة", ctaEn: "Explore automation" },
+      { ic: "robot", st: "custom", ar: "المساعدات المؤسسية الذكية", en: "Corporate AI Assistants", dAr: "مساعدات معرفة وخدمة عملاء ومبيعات تستند إلى مستنداتك وسياساتك مع تحويل للموظفين وإشراف بشري.", dEn: "Knowledge, customer service, and sales assistants grounded in your documents and policies with staff handoff and human oversight.", href: "/ai-agents", ctaAr: "أنواع الوكلاء", ctaEn: "Explore agents" },
+      { ic: "code", st: "custom", ar: "تطوير البرمجيات المخصصة", en: "Custom Software Development", dAr: "تطبيقات ويب وبوابات وأنظمة داخلية ولوحات مؤشرات مصممة حول متطلبات عملك بدل القوالب الجاهزة.", dEn: "Web applications, portals, internal tools, and dashboards designed around your requirements instead of generic templates.", href: "/software", ctaAr: "حلول البرمجيات", ctaEn: "Software solutions" },
+      { ic: "db", st: "custom", ar: "البيانات وتكامل الأنظمة", en: "Data & System Integrations", dAr: "ربط الأنظمة عبر REST API وWebhooks وترحيل Excel إلى قواعد بيانات مع ضبط الصلاحيات وجودة البيانات.", dEn: "Connect systems via REST APIs and webhooks, migrate Excel to databases, with permission and data-quality controls.", href: "/automation#integrations", ctaAr: "التكاملات", ctaEn: "Integrations" },
     ];
     return '<div class="grid-3">' + items.map(function (p) {
       return '<article class="card"><div class="card-top"><div class="card-icon">' + icon(D, p.ic) + "</div>" + badge(p.st, lang) + "</div>" +
@@ -90,7 +90,7 @@
         '<ul class="check-list">' + (lang === "ar" ? s.par : s.pen).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
         "<p class=\"small\" style=\"margin:12px 0 6px\"><strong>" + esc(lang === "ar" ? "اتجاهات الحل:" : "Solution directions:") + "</strong></p>" +
         '<ul class="check-list">' + (lang === "ar" ? s.sar : s.sen).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
-        '<a class="card-link" href="catalog.html?cat=' + SECTOR_CAT[i] + '">' + esc(lang === "ar" ? "عناصر الكتالوج ذات الصلة" : "Related catalog items") + "</a></article>";
+        '<a class="card-link" href="/catalog?cat=' + SECTOR_CAT[i] + '">' + esc(lang === "ar" ? "عناصر الكتالوج ذات الصلة" : "Related catalog items") + "</a></article>";
     }).join("") + "</div>";
   }
   function processSteps(D, lang) {
@@ -128,7 +128,7 @@
         '<div class="price-box">' + esc(priceText(p.price_min, p.price_max, lang, ar ? "ر.س" : "SAR")) +
         "<small>" + esc(ar ? "نطاق سعر استرشادي غير ملزم" : "Indicative, non-binding price range") + "</small></div>" +
         '<div class="card-actions"><button type="button" class="btn btn-outline btn-sm" data-product-open="' + esc(p.id) + '">' + esc(ar ? "التفاصيل" : "Details") + "</button>" +
-        '<a class="btn btn-primary btn-sm" href="contact.html?product=' + encodeURIComponent(p.id) + '">' + esc(ar ? "اطلب استشارة" : "Consult") + "</a></div></article>";
+        '<a class="btn btn-primary btn-sm" href="/contact?product=' + encodeURIComponent(p.id) + '">' + esc(ar ? "اطلب استشارة" : "Consult") + "</a></div></article>";
     }).join("");
   }
   function productModal(D, lang, p) {
@@ -150,7 +150,7 @@
       "</div>" +
       '<div class="notice notice-warn" style="margin-top:8px"><strong>' + esc(ar ? "شرط أو قيد مهم: " : "Important caveat: ") + "</strong>" + esc(p.caveat) + "</div>" +
       (p.whatsapp ? '<div class="notice notice-info" style="margin-top:0"><strong>' + esc(ar ? "تنبيه واتساب: " : "WhatsApp notice: ") + "</strong>" + esc(ar ? "أي اعتماد على واتساب في هذا النطاق يتطلب قناة رسمية وتحققًا من الأهلية والموافقات، ولا نعلن تكامل واتساب كميزة مفعّلة بالكامل حاليًا." : "Any WhatsApp dependency in this scope requires an official channel and eligibility/approval verification; we do not advertise WhatsApp integration as fully operational.") + "</div>" : "") +
-      '<div class="form-actions"><a class="btn btn-primary" href="contact.html?product=' + encodeURIComponent(p.id) + '">' + esc(ar ? "اطلب استشارة حول هذا العنصر" : "Request consultation for this item") + '</a><button type="button" class="btn btn-outline" data-modal-close>' + esc(ar ? "إغلاق" : "Close") + "</button></div>";
+      '<div class="form-actions"><a class="btn btn-primary" href="/contact?product=' + encodeURIComponent(p.id) + '">' + esc(ar ? "اطلب استشارة حول هذا العنصر" : "Request consultation for this item") + '</a><button type="button" class="btn btn-outline" data-modal-close>' + esc(ar ? "إغلاق" : "Close") + "</button></div>";
   }
   function packagesGrid(D, lang, limit) {
     const ar = lang === "ar";
@@ -167,7 +167,7 @@
         '<div class="kv"><b>' + esc(ar ? "مدة أولية غير مضمونة" : "Non-binding duration") + "</b><span>" + esc(ar ? p.duration : p.duration_en) + "</span></div></div>" +
         '<p class="small">' + esc(ar ? "النطاق: " : "Scope note: ") + esc(ar ? p.caveat : p.caveat_en) + "</p>" +
         (p.whatsapp ? '<p class="small" style="color:var(--warn)">' + esc(ar ? "مكونات واتساب تتطلب قناة رسمية معتمدة ولا تُعد مفعّلة تلقائيًا." : "WhatsApp components require an approved official channel and are not automatically enabled.") + "</p>" : "") +
-        '<div class="card-actions"><a class="btn btn-primary btn-sm" href="contact.html?package=' + encodeURIComponent(p.code) + '">' + esc(ar ? "اطلب عرضًا مخصصًا" : "Request a scoped quote") + "</a></div></article>";
+        '<div class="card-actions"><a class="btn btn-primary btn-sm" href="/contact?package=' + encodeURIComponent(p.code) + '">' + esc(ar ? "اطلب عرضًا مخصصًا" : "Request a scoped quote") + "</a></div></article>";
     }).join("") + "</div>";
   }
   function faqsHTML(D, lang, limit) {
@@ -196,7 +196,7 @@
     return '<div class="tag-list">' + ids.map(function (id) {
       const p = D.products.find(function (x) { return x.id === id; });
       if (!p) return "";
-      return '<a class="tag" href="catalog.html?product=' + encodeURIComponent(id) + '" style="padding:8px 13px">' + esc(id + " · " + (ar ? p.title : p.name_en)) + "</a>";
+      return '<a class="tag" href="/catalog?product=' + encodeURIComponent(id) + '" style="padding:8px 13px">' + esc(id + " · " + (ar ? p.title : p.name_en)) + "</a>";
     }).join("") + "</div>";
   }
   return { esc, STATUS, statusLabel, badge, icon, statusLegend, platformCard, priorityCards, servicesGrid, agentsGrid, sectorsGrid, processSteps, layersGrid, securityGrid, techGroups, priceText, catalogCards, productModal, packagesGrid, faqsHTML, flowTabs, flowPanel, relatedLinks };
