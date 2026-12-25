@@ -103,11 +103,13 @@ def head_html(key, canonical, title_ar, title_en, desc_ar, desc_en):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/site.css?v=20261225-2">
+<link rel="stylesheet" href="/assets/css/agent-widget.css?v=20261225-3">
 <script src="/assets/js/boot.js?v=20261225-2"></script>
 <script type="application/ld+json">{ld}</script>
 <script defer src="/assets/js/data.js?v=20261225-2"></script>
 <script defer src="/assets/js/renderers.js?v=20261225-2"></script>
 <script defer src="/assets/js/site.js?v=20261225-2"></script>
+<script defer src="/assets/js/agent-widget.js?v=20261225-3"></script>
 </head>'''
 
 
@@ -184,7 +186,7 @@ def footer_html():
     </div>
     <div class="footer-bottom">
       <span>© <span class="js-year">2026</span> ASAB SOFT — {T("جميع الحقوق محفوظة. الأسعار والمدد استرشادية ما لم تُعتمد بعقد رسمي.", "All rights reserved. Prices and durations are indicative unless contracted.")}</span>
-      <span>{T("مساعد الموقع والنماذج تعمل محليًا في المتصفح ولا ترسل بياناتك.", "On-site assistant and forms run locally in your browser and do not transmit your data.")}</span>
+      <span>{T("مساعد الدردشة الحي يتصل بخادم عصب سوفت الآمن ولا يُحفظ طلبه إلا بموافقتك؛ نموذج الملخص يعمل محليًا.", "The live chat assistant connects to ASAB SOFT's secure server and saves requests only with your consent; the summary form runs locally.")}</span>
     </div>
   </div>
 </footer>
@@ -336,10 +338,10 @@ re_agent_spot = f'''<div class="spotlight" id="re-agent"><div>
 </div></div>'''
 
 chat_html = f'''<div class="chat-demo" id="assistantDemo">
-  <div class="chat-head"><div><b>{T("محاكاة مساعد عصب سوفت المحلي", "ASAB SOFT local assistant simulation")}</b><span>{T("يعمل محليًا داخل متصفحك — غير متصل بنموذج AI أو واتساب", "Runs locally in your browser — not connected to an AI model or WhatsApp")}</span></div><span aria-hidden="true">◉</span></div>
+  <div class="chat-head"><div><b>{T("مساعد عصب سوفت الحي للشركات", "ASAB SOFT live corporate assistant")}</b><span>{T("متصل بخادم عصب سوفت عبر قناة آمنة — وليس واتساب", "Connected to ASAB SOFT's server over a secure channel — not WhatsApp")}</span></div><span aria-hidden="true">◉</span></div>
   <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
   <div class="chat-chips" id="chatChips"></div>
-  <form class="chat-form" id="chatForm"><input type="text" id="chatInput" maxlength="300" required autocomplete="off" placeholder="اسأل عن المنصة، الجاهزية، واتساب، أو الأسعار…" data-ar-ph="اسأل عن المنصة، الجاهزية، واتساب، أو الأسعار…" data-en-ph="Ask about the platform, readiness, WhatsApp, or pricing…" aria-label="سؤال للمحاكاة" data-ar-label="سؤال للمحاكاة" data-en-label="Question for simulation"><button type="submit" class="btn btn-primary btn-sm">{T("إرسال", "Send")}</button></form>
+  <form class="chat-form" id="chatForm"><input type="text" id="chatInput" maxlength="300" required autocomplete="off" placeholder="اسأل عن خدماتنا أو التكاملات أو اطلب عرض سعر…" data-ar-ph="اسأل عن خدماتنا أو التكاملات أو اطلب عرض سعر…" data-en-ph="Ask about our services, integrations, or request a quote…" aria-label="سؤال للمساعد الحي" data-ar-label="سؤال للمساعد الحي" data-en-label="Question for live assistant"><button type="submit" class="btn btn-primary btn-sm">{T("إرسال", "Send")}</button></form>
 </div>'''
 
 agents_body = (

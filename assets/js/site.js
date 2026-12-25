@@ -251,7 +251,7 @@
     setupMotion(!initial);
   }
 
-  // Local assistant demo (explicitly offline simulation)
+  // Live corporate assistant panel (backed by the secure same-origin corporate agent API)
   const ASSISTANT_KB = [
     { keys: ["عقار", "realestate", "property", "منصة", "platform"], ar: "منصة إدارة العقارات والمقاولات هي منتجنا العامل المُتحقق منه ويمكنك فتحها على realestate.asabsoft.ai. أما الوكيل العقاري الذكي فيتوفر كمحاكاة توضيحية ويحتاج تخصيصًا وربطًا ببيانات الوحدات قبل التشغيل الفعلي.", en: "Our Real Estate & Contracting platform is the verified working product at realestate.asabsoft.ai. The real-estate AI agent is available as a demo simulation and requires customization and unit-data integration for production use." },
     { keys: ["واتساب", "whatsapp"], ar: "لا نعلن تكامل واتساب كخدمة مفعّلة بالكامل. يمكن دراسته عبر القنوات الرسمية وواجهات API بعد التحقق من أهلية الرقم وموافقات المزود والرسوم. هذه المحادثة محاكاة محلية داخل متصفحك وليست واتساب.", en: "We do not advertise WhatsApp integration as fully operational. It can be scoped via official APIs after verifying number eligibility, provider approval, and fees. This chat is a local browser simulation, not WhatsApp." },
@@ -260,40 +260,39 @@
     { keys: ["جاهز", "حالة", "48", "كتالوج", "catalog", "ready", "status"], ar: "الكتالوج يضم 48 عنصرًا مصنفة بشفافية: 32 حلًا يتطلب تخصيصًا، وعنصرين متاحين للعرض التوضيحي (أصول سابقة تحتاج تخصيصًا أو مراجعة)، و14 خدمة قيد التطوير أو بانتظار تحقق، بينما منصة العقارات وحدها معروضة كمنتج عامل مُتحقق منه.", en: "The 48 catalog entries are transparently classified: 32 custom solutions, 2 demonstration-ready prior assets (needing customization or review), and 14 planned/unverified services. The real estate platform alone is highlighted as a verified working product." },
   ];
 
+  // Live corporate agent bridge (same-origin session + CSRF; no keys in frontend, never falls back to local simulation)
   const AgentBridge = {
-    config: Object.freeze({ mode: "local-simulation", endpoint: "", timeoutMs: 12000 }),
-    async ask(question) {
-      if (this.config.mode === "live-proxy" && this.config.endpoint) {
-        try {
-          const u = new URL(this.config.endpoint, window.location.origin);
-          if (u.origin === window.location.origin) {
-            const ctrl = new AbortController();
-            const timer = setTimeout(function () { ctrl.abort(); }, this.config.timeoutMs);
-            const res = await fetch(u.href, {
-              method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ message: String(question).slice(0, 500), locale: lang }),
-              credentials: "same-origin", signal: ctrl.signal
-            });
-            clearTimeout(timer);
-            if (res.ok) {
-              const data = await res.json();
-              if (data && typeof data.reply === "string") return data.reply.slice(0, 3000);
-            }
-          }
-        } catch (e) { /* fall back to local simulation */ }
-      }
-      return assistantReply(question);
+    csrf: null,
+    sessionPromise: null,
+    ensureSession(force) {
+      if (this.csrf && !force) return Promise.resolve(this.csrf);
+      if (this.sessionPromise && !force) return this.sessionPromise;
+      this.sessionPromise = fetch("/corporate-api/api/session", { method: "GET", credentials: "same-origin", headers: { "Accept": "application/json" } })
+        .then((r) => { if (!r.ok) throw new Error("session_" + r.status); return r.json(); })
+        .then((d) => { if (!d || typeof d.csrf !== "string") throw new Error("csrf_missing"); this.csrf = d.csrf; this.sessionPromise = null; return this.csrf; })
+        .catch((e) => { this.sessionPromise = null; throw e; });
+      return this.sessionPromise;
+    },
+    ask(question) {
+      const mid = "m-" + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 28);
+      const post = (retry) => this.ensureSession(retry > 0).then((tok) => fetch("/corporate-api/api/chat", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": tok, "Accept": "application/json" },
+        body: JSON.stringify({ message: String(question).slice(0, 1000), message_id: mid, mode: "fast" })
+      })).then((res) => {
+        if (res.status === 403 && retry === 0) { this.csrf = null; return post(1); }
+        if (!res.ok) throw new Error("http_" + res.status);
+        return res.json();
+      });
+      return post(0).then((d) => {
+        if (!d || typeof d.reply !== "string" || !d.reply.trim()) throw new Error("empty");
+        return d.reply.trim().slice(0, 3500);
+      }).catch(() => (lang === "ar"
+        ? "تعذّر الاتصال بالمساعد الحي الآن — لم تُرسل رسالتك للخادم بنجاح. أعد المحاولة بعد قليل أو استخدم نموذج التواصل في صفحة تواصل معنا."
+        : "The live assistant is temporarily unreachable — your message was not sent. Please retry shortly or use the contact form on the Contact page."));
     }
   };
 
-  function assistantReply(q) {
-    const n = normalize(q);
-    const hit = ASSISTANT_KB.find(function (item) { return item.keys.some(function (k) { return n.indexOf(normalize(k)) !== -1; }); });
-    if (hit) return lang === "ar" ? hit.ar : hit.en;
-    return lang === "ar"
-      ? "يمكنني شرح منصة العقارات العاملة، حالات جاهزية الكتالوج، حالة تكامل واتساب، الأتمتة، أو الأسعار الاسترشادية. جرّب سؤالًا عن أحد هذه الموضوعات."
-      : "I can explain the live real estate platform, catalog readiness statuses, WhatsApp integration status, automation, or indicative pricing. Try asking about one of those topics.";
-  }
   function pushMsg(text, who) {
     const box = document.getElementById("chatMessages");
     if (!box) return;
@@ -321,7 +320,7 @@
     });
     if (reset) {
       box.innerHTML = "";
-      pushMsg(lang === "ar" ? "مرحبًا! أنا محاكاة محلية تعمل داخل متصفحك فقط (لا تتصل بنموذج ذكاء اصطناعي أو خادم خارجي). اسألني عن المنصة العقارية، حالات الجاهزية، أو واتساب." : "Hello! I am a local simulation running only in your browser (not connected to any external AI model or server). Ask about our real estate platform, readiness statuses, or WhatsApp.", "bot");
+      pushMsg(lang === "ar" ? "مرحباً! أنا مساعد عصب سوفت الحي المتصل بخادم الشركة. اسألني عن خدماتنا والحلول والتكاملات، أو اطلب تسجيل متطلباتك أو التحدث مع فريقنا." : "Hello! I am ASAB SOFT's live assistant connected to our server. Ask about our services, solutions and integrations, or ask to register your requirements.", "bot");
     }
   }
 
@@ -722,8 +721,8 @@
       const val = inp.value.trim();
       if (!val) return;
       pushMsg(val, "user");
-      AgentBridge.ask(val).then(function (reply) { pushMsg(reply, "bot"); });
-      inp.value = "";
+      inp.value = ""; inp.disabled = true;
+      AgentBridge.ask(val).then(function (reply) { pushMsg(reply, "bot"); }).finally(function () { inp.disabled = false; inp.focus(); });
     });
 
     const consultForm = document.getElementById("consultForm");
